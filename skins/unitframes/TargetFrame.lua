@@ -12,8 +12,7 @@ local UnitIsTapDenied       = UnitIsTapDenied
 local UnitReaction          = UnitReaction
 local UnitIsUnit            = UnitIsUnit
 local IsInInstance          = IsInInstance
-local GetArenaOpponentSpec  = GetArenaOpponentSpec
-local GetSpecNameForSpecID  = GetSpecializationNameForSpecID
+local GetSpecDisplayInfo    = UnitFrameUtil and UnitFrameUtil.GetArenaOpponentSpecDisplayInfo
 local GetClassColor         = C_ClassColor.GetClassColor
 local FACTION_BAR_COLORS    = FACTION_BAR_COLORS
 local hooksecurefunc        = hooksecurefunc
@@ -28,10 +27,8 @@ local TEX_QUEST     = "Interface\\TargetingFrame\\PortraitQuestBadge"
 local FONT_FRIZ     = "Fonts\\FRIZQT__.TTF"
 
 -- Arena spec state
-local inArena      = false  -- refreshed once per zone, never per target change
-local specNameByID = {}     -- specID -> localised name; static data, never invalidated
-local labelByIdx   = {}     -- arena index -> "Affliction 1"; rebuilt only when the slot's specID changes
-local specIDByIdx  = {}     -- arena index -> specID its label was built from
+local inArena     = false  -- refreshed once per zone, never per target change
+local labelResets = {}
 
 -- Helpers
 
@@ -132,6 +129,13 @@ local function SkinFrame(frame)
     name:SetJustifyH("CENTER")
     name:SetFont(FONT_FRIZ, 11, "OUTLINE")
 
+    local specLabel = ctx:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    specLabel:SetSize(100, 12)
+    specLabel:SetPoint("TOPLEFT", 37, -34)
+    specLabel:SetJustifyH("CENTER")
+    specLabel:SetFont(FONT_FRIZ, 11, "OUTLINE")
+    specLabel:SetAlpha(0)
+
     -- Over-absorb glow
     local oag = hb.OverAbsorbGlow
     oag:SetParent(ctx)
@@ -198,7 +202,17 @@ local function SkinFrame(frame)
         ComboFrame:SetPoint("TOPRIGHT", TargetFrame, "TOPRIGHT", -24, -17)
     end
 
-    local SetName = name.SetText
+    local setLabelText  = specLabel.SetText
+    local alphaFromBool = specLabel.SetAlphaFromBoolean
+    local labelOn       = false
+
+    labelResets[#labelResets + 1] = function()
+        if labelOn then
+            labelOn = false
+            specLabel:SetAlpha(0)
+            name:SetAlpha(1)
+        end
+    end
 
     local ft   = container.FrameTexture
     local mask = hbContainer.HealthBarMask
@@ -247,29 +261,23 @@ local function SkinFrame(frame)
         setMaskPoint(mask, "TOPLEFT", hb, "TOPLEFT", 0, -5)
 
         if inArena then
-            local idx, id, gender
-            if UnitIsUnit(unit, "arena1") then       idx = 1; id, gender = GetArenaOpponentSpec(1)
-            elseif UnitIsUnit(unit, "arena2") then   idx = 2; id, gender = GetArenaOpponentSpec(2)
-            elseif UnitIsUnit(unit, "arena3") then   idx = 3; id, gender = GetArenaOpponentSpec(3)
+            local idx, sfx
+            if UnitIsUnit(unit, "arena1") then       idx, sfx = 1, " 1"
+            elseif UnitIsUnit(unit, "arena2") then   idx, sfx = 2, " 2"
+            elseif UnitIsUnit(unit, "arena3") then   idx, sfx = 3, " 3"
             end
 
-            if id and id > 0 then
-                local s = labelByIdx[idx]
-                if s == nil or specIDByIdx[idx] ~= id then
-                    s = nil
-                    local n = specNameByID[id]
-                    if not n then
-                        n = GetSpecNameForSpecID(id, gender)
-                        if n then specNameByID[id] = n end
-                    end
-                    if n then
-                        s = n .. " " .. idx
-                        labelByIdx[idx]  = s
-                        specIDByIdx[idx] = id
-                    end
-                end
-
-                if s then SetName(name, s) end
+            if idx then
+                local info    = GetSpecDisplayInfo(idx)
+                local hasSpec = info.hasSpec
+                setLabelText(specLabel, info.specName .. sfx)
+                alphaFromBool(specLabel, hasSpec, 1, 0)
+                alphaFromBool(name, hasSpec, 0, 1)
+                labelOn = true
+            elseif labelOn then
+                labelOn = false
+                specLabel:SetAlpha(0)
+                name:SetAlpha(1)
             end
         end
     end)
@@ -404,6 +412,9 @@ do
     f:RegisterEvent("PLAYER_ENTERING_WORLD")
     f:SetScript("OnEvent", function()
         local _, instanceType = IsInInstance()
-        inArena = (GetArenaOpponentSpec ~= nil) and instanceType == "arena"
+        inArena = (GetSpecDisplayInfo ~= nil) and instanceType == "arena"
+        if not inArena then
+            for i = 1, #labelResets do labelResets[i]() end
+        end
     end)
 end

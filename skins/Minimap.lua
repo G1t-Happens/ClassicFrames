@@ -136,8 +136,7 @@ do
     trackBtn:ClearAllPoints()
     trackBtn:SetPoint("TOPLEFT")
 
-    trackBtn:GetNormalTexture():SetTexture(nil)
-    trackBtn:GetPushedTexture():SetTexture(nil)
+    trackBtn.StateTexture:Hide()
 
     trackBtn:SetHighlightTexture(TEX_ZOOM_HL, "ADD")
 
@@ -209,9 +208,17 @@ end
 do
     local function HideOnShow(self) self:Hide() end
 
-    cluster.InstanceDifficulty:Hide()
-    cluster.BorderTop:Hide()
-    cluster.ZoneTextButton:Hide()
+    local difficulty = cluster.InstanceDifficulty
+    difficulty:UnregisterAllEvents()
+    difficulty:Hide()
+    cluster:UnregisterEvent("ZONE_CHANGED")
+    cluster:UnregisterEvent("ZONE_CHANGED_INDOORS")
+    cluster:UnregisterEvent("ZONE_CHANGED_NEW_AREA")
+    cluster:UnregisterEvent("PLAYER_ENTERING_WORLD")
+    local zoneBtn = cluster.ZoneTextButton
+    zoneBtn:HookScript("OnShow", HideOnShow)
+    zoneBtn:Hide()
+    cluster.MinimapContainer.PlayerCoords:Hide()
     MinimapZoneText:Hide()
     GameTimeFrame:Hide()
     local zoomHolder = CreateFrame("Frame")
@@ -263,13 +270,16 @@ end
 do
     local qsb = QueueStatusButton
 
-    hooksecurefunc(qsb, "UpdatePosition", function(self)
-        self:SetParent(backdrop)
-        self:ClearAllPoints()
-        self:SetScale(0.6)
-        self:SetPoint("BOTTOMLEFT", 32, 200)
-        self:SetFrameLevel(6)
-    end)
+    local function PlaceQueueButton()
+        qsb:SetParent(backdrop)
+        qsb:ClearAllPoints()
+        qsb:SetScale(0.6)
+        qsb:SetPoint("BOTTOMLEFT", backdrop, "BOTTOMLEFT", 32, 200)
+        qsb:SetFrameLevel(6)
+    end
+    hooksecurefunc(qsb, "UpdateDefaultAnchor", PlaceQueueButton)
+    hooksecurefunc(qsb, "UpdateSystemSettingSize", PlaceQueueButton)
+    hooksecurefunc(cluster, "SetEditModeScale", PlaceQueueButton)
 
     if not qsb.cfBorder then
         local qBorder = qsb:CreateTexture("QueueStatusButtonBorder", "OVERLAY")
