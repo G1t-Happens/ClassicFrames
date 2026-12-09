@@ -16,6 +16,8 @@ local GetSpecDisplayInfo    = UnitFrameUtil and UnitFrameUtil.GetArenaOpponentSp
 local GetClassColor         = C_ClassColor.GetClassColor
 local FACTION_BAR_COLORS    = FACTION_BAR_COLORS
 local hooksecurefunc        = hooksecurefunc
+local SetStatusBarColor     = TargetFrame.TargetFrameContent.TargetFrameContentMain.HealthBarsContainer.HealthBar.SetStatusBarColor
+local SetVertexColor        = TargetFrame.TargetFrameContainer.FrameTexture.SetVertexColor
 
 -- Cached texture paths
 local STATUSBAR_TEX = "Interface\\AddOns\\ClassicFrames\\textures\\UI-StatusBar"
@@ -39,19 +41,19 @@ local function SetBarColorByUnit(bar, unit)
             local class = UnitClassBase(unit)
             local color = class and GetClassColor(class)
             if color then
-                bar:SetStatusBarColor(color.r, color.g, color.b)
+                SetStatusBarColor(bar, color.r, color.g, color.b)
             end
         else
-            bar:SetStatusBarColor(.5, .5, .5)
+            SetStatusBarColor(bar, .5, .5, .5)
         end
     elseif UnitIsTapDenied(unit) then
         if not UnitPlayerControlled(unit) then
-            bar:SetStatusBarColor(.5, .5, .5)
+            SetStatusBarColor(bar, .5, .5, .5)
         end
     else
         local color = FACTION_BAR_COLORS[UnitReaction(unit, "player")]
         if color then
-            bar:SetStatusBarColor(color.r, color.g, color.b)
+            SetStatusBarColor(bar, color.r, color.g, color.b)
         end
     end
 end
@@ -62,19 +64,19 @@ local function SetVertexColorByUnit(tex, unit)
             local class = UnitClassBase(unit)
             local color = class and GetClassColor(class)
             if color then
-                tex:SetVertexColor(color.r, color.g, color.b)
+                SetVertexColor(tex, color.r, color.g, color.b)
             end
         else
-            tex:SetVertexColor(.5, .5, .5)
+            SetVertexColor(tex, .5, .5, .5)
         end
     elseif UnitIsTapDenied(unit) then
         if not UnitPlayerControlled(unit) then
-            tex:SetVertexColor(.5, .5, .5)
+            SetVertexColor(tex, .5, .5, .5)
         end
     else
         local color = FACTION_BAR_COLORS[UnitReaction(unit, "player")]
         if color then
-            tex:SetVertexColor(color.r, color.g, color.b)
+            SetVertexColor(tex, color.r, color.g, color.b)
         end
     end
 end
@@ -368,6 +370,39 @@ for i = 1, 5 do
     local bossMB = boss and boss.manabar
     local bossSpark = bossMB and bossMB.Spark
     if bossSpark then bossSpark:SetAlpha(0) end
+end
+
+if TargetFrame.SetOnUpdateMode and TargetFrame.GetOnUpdateMode and Enum.OnUpdateMode then
+    local frames = { TargetFrame, FocusFrame }
+    for i = 1, 5 do
+        frames[#frames + 1] = _G["Boss" .. i .. "TargetFrame"]
+    end
+
+    local modes = {}
+    for i = 1, #frames do
+        modes[i] = frames[i]:GetOnUpdateMode()
+    end
+
+    local DISABLED = Enum.OnUpdateMode.Disabled
+    local GetCVar  = C_CVar.GetCVar
+    local threatOff
+
+    local function SyncThreatUpdates()
+        local off = GetCVar("threatWarning") == "0"
+        if off == threatOff then return end
+        threatOff = off
+        for i = 1, #frames do
+            frames[i]:SetOnUpdateMode(off and DISABLED or modes[i])
+        end
+    end
+
+    SyncThreatUpdates()
+
+    local f = CreateFrame("Frame")
+    f:RegisterEvent("CVAR_UPDATE")
+    f:RegisterEvent("VARIABLES_LOADED")
+    f:RegisterEvent("PLAYER_ENTERING_WORLD")
+    f:SetScript("OnEvent", SyncThreatUpdates)
 end
 
 -- ToT recolor drivers. Zero per-frame work!

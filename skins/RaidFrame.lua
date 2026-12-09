@@ -13,8 +13,9 @@ local skinned = {}
 
 
 hooksecurefunc("CompactUnitFrame_SetUpFrame", function(frame)
-    if skinned[frame] or frame:IsForbidden() then return end
+    if skinned[frame] then return end
     skinned[frame] = true
+    if frame:IsForbidden() then return end
 
     local healthBar = frame.healthBar
     if healthBar then

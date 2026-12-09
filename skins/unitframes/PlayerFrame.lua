@@ -7,6 +7,7 @@ local CreateFrame       = CreateFrame
 local UnitClass         = UnitClass
 local RAID_CLASS_COLORS = RAID_CLASS_COLORS
 local hooksecurefunc    = hooksecurefunc
+local PlayerName        = PlayerName
 
 -- Cached texture paths
 local STATUSBAR_TEX = "Interface\\AddOns\\ClassicFrames\\textures\\UI-StatusBar"
@@ -133,6 +134,7 @@ if not PlayerFrame.nameBackground then
     if color then nb:SetVertexColor(color.r, color.g, color.b) end
     PlayerFrame.nameBackground = nb
 end
+local nameBg = PlayerFrame.nameBackground
 
 -- Rest loop: stop once
 do
@@ -167,6 +169,7 @@ do
 
     pfContextual.AttackIcon:SetParent(hidden)
     pfContextual.PlayerPortraitCornerIcon:SetParent(hidden)
+    pfMain.StatusTexture:SetParent(hidden)
 
     pfContextual.PrestigePortrait:SetParent(hidden)
     pfContextual.PrestigeBadge:SetParent(hidden)
@@ -225,11 +228,15 @@ local function CreateBarBorders(bar, borderOffsetY)
     end
 end
 
-local function HookBarEvaluate(bar, r, g, b)
-    hooksecurefunc(bar, "EvaluateUnit", function(self)
-        self:SetStatusBarTexture(STATUSBAR_TEX)
-        self:SetStatusBarColor(r, g, b)
-        if self.PowerBarMask then self.PowerBarMask:Hide() end
+local function HookBarArt(bar, r, g, b)
+    local setTexture = bar.SetStatusBarTexture
+    local setColor   = bar.SetStatusBarColor
+    if bar.PowerBarMask then bar.PowerBarMask:Hide() end
+    setTexture(bar, STATUSBAR_TEX)
+    setColor(bar, r, g, b)
+    hooksecurefunc(bar, "UpdateArt", function(self)
+        setTexture(self, STATUSBAR_TEX)
+        setColor(self, r, g, b)
     end)
 end
 
@@ -245,7 +252,7 @@ if _G.AlternatePowerBar then
     apb.RightText:SetPoint("RIGHT", 0, -1)
 
     CreateBarBorders(apb, -0.5)
-    HookBarEvaluate(apb, 0, 0, 1)
+    HookBarArt(apb, 0, 0, 1)
 end
 
 -- MonkStaggerBar
@@ -274,11 +281,17 @@ if _G.MonkStaggerBar then
         msb.Border = b
     end
 
-    -- MonkStaggerBar uses its own textures, not HookBarEvaluate
-    hooksecurefunc(msb, "EvaluateUnit", function(self)
-        self:SetStatusBarTexture(STATUSBAR_TEX)
-        self:SetStatusBarColor(0, 0, 1)
-    end)
+    -- MonkStaggerBar uses its own textures, not HookBarArt
+    local _, class = UnitClass("player")
+    if class == "MONK" then
+        local setTexture = msb.SetStatusBarTexture
+        local setColor   = msb.SetStatusBarColor
+        hooksecurefunc(msb, "EvaluateUnit", function(self)
+            if not self.isEnabled then return end
+            setTexture(self, STATUSBAR_TEX)
+            setColor(self, 0, 0, 1)
+        end)
+    end
 end
 
 -- EvokerEbonMightBar
@@ -293,7 +306,7 @@ if _G.EvokerEbonMightBar then
     emb.RightText:SetPoint("RIGHT", 0, -1)
 
     CreateBarBorders(emb, 0)
-    HookBarEvaluate(emb, 1, 0.5, 0.25)
+    HookBarArt(emb, 1, 0.5, 0.25)
 end
 
 -- DemonHunterSoulFragmentsBar
@@ -335,7 +348,6 @@ hooksecurefunc("PlayerFrame_ToPlayerArt", function()
     SetPlayerFrameTexture(pfContainer.AlternatePowerFrameTexture, -21.5)
 
     pfContainer.FrameFlash:Hide()
-    pfMain.StatusTexture:Hide()
 
     hb:SetStatusBarTexture(STATUSBAR_TEX)
     hb:SetStatusBarColor(0, 1, 0)
@@ -363,7 +375,7 @@ hooksecurefunc("PlayerFrame_ToPlayerArt", function()
     pfContextual.RoleIcon:SetPoint("TOPLEFT", 76, -23)
 
     cfPlayerBg:SetSize(120, 41)
-    PlayerFrame.nameBackground:Show()
+    nameBg:Show()
 end)
 
 hooksecurefunc("PlayerFrame_ToVehicleArt", function()
@@ -375,7 +387,6 @@ hooksecurefunc("PlayerFrame_ToVehicleArt", function()
     vft:SetPoint("TOPLEFT", -3, 2)
 
     pfContainer.FrameFlash:Hide()
-    pfMain.StatusTexture:Hide()
 
     hb:SetStatusBarTexture(STATUSBAR_TEX)
     hb:SetStatusBarColor(0, 1, 0)
@@ -404,7 +415,7 @@ hooksecurefunc("PlayerFrame_ToVehicleArt", function()
 
     PlayerName:ClearAllPoints()
     PlayerName:SetPoint("TOPLEFT", pfContainer, "TOPLEFT", 97, -30)
-    PlayerFrame.nameBackground:Hide()
+    nameBg:Hide()
     cfPlayerBg:SetSize(114, 41)
 end)
 
@@ -417,10 +428,6 @@ hooksecurefunc("PlayerFrame_UpdatePlayerRestLoop", function()
     local rl = pfContextual.PlayerRestLoop
     rl:Hide()
     rl.PlayerRestLoopAnim:Stop()
-end)
-
-hooksecurefunc("PlayerFrame_UpdateStatus", function()
-    pfMain.StatusTexture:Hide()
 end)
 
 -- =============================================================================
