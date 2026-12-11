@@ -20,3 +20,30 @@ if mgr then
     local assist  = display and display.everyoneIsAssistButton
     if assist then assist:UnregisterAllEvents() end
 end
+
+if PartyFrame then
+    local muted
+
+    hooksecurefunc(PartyFrame, "UpdatePartyFrames", function(self)
+        local raidStyle = self:GetSettingValueBool(Enum.EditModeUnitFrameSetting.UseRaidStylePartyFrames)
+        if not raidStyle and not muted then return end
+        muted = raidStyle
+
+        for frame in self.PartyMemberFramePool:EnumerateActive() do
+            local mana = frame.ManaBar
+            if raidStyle then
+                mana:UnregisterEvent("UNIT_POWER_UPDATE")
+                frame:UnregisterEvent("UNIT_FLAGS")
+                frame:UnregisterEvent("UNIT_AURA")
+                frame:UnregisterEvent("UNIT_HEAL_PREDICTION")
+                frame:UnregisterEvent("UNIT_ABSORB_AMOUNT_CHANGED")
+            else
+                mana:RegisterUnitEvent("UNIT_POWER_UPDATE", mana.unit)
+                frame:RegisterEvent("UNIT_FLAGS")
+                frame:RegisterUnitEvent("UNIT_AURA", frame.unitToken, frame.petUnitToken)
+                frame:RegisterUnitEvent("UNIT_HEAL_PREDICTION", frame.unit)
+                frame:RegisterUnitEvent("UNIT_ABSORB_AMOUNT_CHANGED", frame.unit)
+            end
+        end
+    end)
+end

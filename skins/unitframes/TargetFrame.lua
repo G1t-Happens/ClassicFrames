@@ -321,6 +321,7 @@ local function SkinFrame(frame)
 
     tot.Name:Hide()
     tot.name = nil
+    tot.frameType = nil
     tot:UnregisterEvent("UNIT_NAME_UPDATE")
 
     totHB:SetStatusBarTexture(STATUSBAR_TEX)
@@ -459,8 +460,10 @@ do
     for i = 1, #tots do
         local hb, mb = tots[i].HealthBar, tots[i].ManaBar
         hb:SetScript("OnValueChanged", nil)
-        hb:SetOnUpdateMode(Enum.OnUpdateMode.Disabled)
-        mb:SetOnUpdateMode(Enum.OnUpdateMode.Disabled)
+        hb:UnregisterEvent("VARIABLES_LOADED")
+        mb:UnregisterEvent("VARIABLES_LOADED")
+        hb:SetScript("OnUpdate", nil)
+        mb:SetScript("OnUpdate", nil)
     end
 
     local frames = { PlayerFrame, PetFrame, TargetFrame, FocusFrame }
@@ -470,5 +473,12 @@ do
     for i = 1, #frames do
         frames[i].healthbar:SetScript("OnValueChanged", nil)
         frames[i].manabar:SetScript("OnValueChanged", nil)
+    end
+
+    for i = 1, #tots do
+        local hb, mb = tots[i].HealthBar, tots[i].ManaBar
+        hb:SetScript("OnMinMaxChanged", nil)
+        mb:SetScript("OnMinMaxChanged", nil)
+        mb:SetScript("OnValueChanged", nil)
     end
 end
