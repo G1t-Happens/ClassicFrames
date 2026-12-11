@@ -453,3 +453,22 @@ do
         end
     end)
 end
+
+do
+    local tots = { TargetFrame.totFrame, FocusFrame.totFrame }
+    for i = 1, #tots do
+        local hb, mb = tots[i].HealthBar, tots[i].ManaBar
+        hb:SetScript("OnValueChanged", nil)
+        hb:SetOnUpdateMode(Enum.OnUpdateMode.Disabled)
+        mb:SetOnUpdateMode(Enum.OnUpdateMode.Disabled)
+    end
+
+    local frames = { PlayerFrame, PetFrame, TargetFrame, FocusFrame }
+    for i = 1, 5 do
+        frames[#frames + 1] = _G["Boss" .. i .. "TargetFrame"]
+    end
+    for i = 1, #frames do
+        frames[i].healthbar:SetScript("OnValueChanged", nil)
+        frames[i].manabar:SetScript("OnValueChanged", nil)
+    end
+end

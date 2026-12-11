@@ -8,7 +8,7 @@ local UnitPowerType  = UnitPowerType
 local PowerBarColor  = PowerBarColor
 
 -- Default status bar texture
-local STATUSBAR_TEX = "Interface\\AddOns\\ClassicFrames\\textures\\UI-StatusBar"
+local STATUSBAR_TEX = GetFileIDFromPath("Interface\\AddOns\\ClassicFrames\\textures\\UI-StatusBar")
 local fallbackMana = PowerBarColor.MANA
 
 local probe         = PetFrameManaBar or CreateFrame("StatusBar")
