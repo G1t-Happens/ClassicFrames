@@ -507,3 +507,49 @@ do
         f:RegisterUnitEvent("UNIT_THREAT_SITUATION_UPDATE", f.threatIndicator.feedbackUnit)
     end
 end
+
+do
+    local frames = { PlayerFrame, PetFrame, TargetFrame, FocusFrame }
+    for i = 1, 5 do
+        frames[#frames + 1] = _G["Boss" .. i .. "TargetFrame"]
+    end
+    local UnregisterEvent   = PlayerFrame.UnregisterEvent
+    local RegisterUnitEvent = PlayerFrame.RegisterUnitEvent
+    local GetCVar           = C_CVar.GetCVar
+    local isSecret          = issecretvalue
+    local muted             = false
+
+    local function SyncThreatEvents()
+        local off = GetCVar("threatWarning") == "0"
+        if off == muted then return end
+        if off then
+            for i = 1, #frames do
+                local f = frames[i]
+                local shown = f.threatIndicator:IsShown()
+                if isSecret(shown) or shown then return end
+                local n = f.threatNumericIndicator
+                if n then
+                    shown = n:IsShown()
+                    if isSecret(shown) or shown then return end
+                end
+            end
+            for i = 1, #frames do
+                UnregisterEvent(frames[i], "UNIT_THREAT_SITUATION_UPDATE")
+            end
+        else
+            for i = 1, #frames do
+                local f = frames[i]
+                RegisterUnitEvent(f, "UNIT_THREAT_SITUATION_UPDATE", f.threatIndicator.feedbackUnit)
+            end
+        end
+        muted = off
+    end
+
+    SyncThreatEvents()
+
+    local watcher = CreateFrame("Frame")
+    watcher:RegisterEvent("CVAR_UPDATE")
+    watcher:RegisterEvent("VARIABLES_LOADED")
+    watcher:RegisterEvent("PLAYER_ENTERING_WORLD")
+    watcher:SetScript("OnEvent", SyncThreatEvents)
+end
