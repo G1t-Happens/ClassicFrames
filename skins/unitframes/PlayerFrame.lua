@@ -424,7 +424,8 @@ hooksecurefunc("PlayerFrame_UpdatePlayerNameTextAnchor", function()
     PlayerName:SetPoint("TOPLEFT", 97, -34)
 end)
 
-hooksecurefunc("PlayerFrame_UpdatePlayerRestLoop", function()
+hooksecurefunc("PlayerFrame_UpdatePlayerRestLoop", function(state)
+    if not state then return end
     local rl = pfContextual.PlayerRestLoop
     rl:Hide()
     rl.PlayerRestLoopAnim:Stop()

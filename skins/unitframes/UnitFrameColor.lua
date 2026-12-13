@@ -100,7 +100,7 @@ f:SetScript("OnEvent", function(self)
     local tf = TotemFrame
     if tf then
         local function TintActiveTotems(self)
-            if not self.totemPool then return end
+            if not self.totemPool or self.activeTotems == 0 then return end
             for totem in self.totemPool:EnumerateActive() do Tint(totem.Border) end
         end
         TintActiveTotems(tf)

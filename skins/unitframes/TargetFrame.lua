@@ -21,6 +21,7 @@ local SetVertexColor        = TargetFrame.TargetFrameContainer.FrameTexture.SetV
 
 -- Cached texture paths
 local STATUSBAR_TEX = "Interface\\AddOns\\ClassicFrames\\textures\\UI-StatusBar"
+local STATUSBAR_FILEID = GetFileIDFromPath(STATUSBAR_TEX)
 local TEX_NOLEVEL   = "Interface\\AddOns\\ClassicFrames\\textures\\UI-TargetingFrameNoLevel"
 local TEX_TOT       = "Interface\\AddOns\\ClassicFrames\\textures\\UI-TargetofTargetFrame"
 local TEX_LEADER    = "Interface\\GroupFrame\\UI-Group-LeaderIcon"
@@ -258,7 +259,7 @@ local function SkinFrame(frame)
 
     -- Hook: CheckClassification
     hooksecurefunc(frame, "CheckClassification", function()
-        setHbTexture(hb, STATUSBAR_TEX)
+        setHbTexture(hb, STATUSBAR_FILEID)
         setHbColor(hb, 0, 1, 0)
         setMaskPoint(mask, "TOPLEFT", hb, "TOPLEFT", 0, -5)
 
