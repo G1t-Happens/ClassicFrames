@@ -15,38 +15,70 @@ local probe         = PetFrameManaBar or CreateFrame("StatusBar")
 local SetBarTexture = probe.SetStatusBarTexture
 local SetBarColor   = probe.SetStatusBarColor
 
-local totOverlays = {}
-local SetTexColor
+local tBar        = TargetFrame.totFrame.ManaBar
+local fBar        = FocusFrame.totFrame.ManaBar
+local tOverlay    = tBar:CreateTexture()
+local fOverlay    = fBar:CreateTexture()
+local SetTexColor = tOverlay.SetVertexColor
+local tR, tG, tB, fR, fG, fB
+
 do
-    local tots = { TargetFrame.totFrame, FocusFrame.totFrame }
-    for i = 1, #tots do
-        local bar     = tots[i].ManaBar
-        local fill    = bar:GetStatusBarTexture()
-        local overlay = bar:CreateTexture()
-        overlay:SetDrawLayer(fill:GetDrawLayer())
-        overlay:SetTexture(STATUSBAR_TEX)
-        overlay:SetAllPoints(fill)
-        overlay:AddMaskTexture(bar.ManaBarMask)
-        fill:SetAlpha(0)
-        totOverlays[bar] = overlay
-        SetTexColor = overlay.SetVertexColor
-    end
+    local fill = tBar:GetStatusBarTexture()
+    tOverlay:SetDrawLayer(fill:GetDrawLayer())
+    tOverlay:SetTexture(STATUSBAR_TEX)
+    tOverlay:SetAllPoints(fill)
+    tOverlay:AddMaskTexture(tBar.ManaBarMask)
+    fill:SetAlpha(0)
+end
+
+do
+    local fill = fBar:GetStatusBarTexture()
+    fOverlay:SetDrawLayer(fill:GetDrawLayer())
+    fOverlay:SetTexture(STATUSBAR_TEX)
+    fOverlay:SetAllPoints(fill)
+    fOverlay:AddMaskTexture(fBar.ManaBarMask)
+    fill:SetAlpha(0)
 end
 
 hooksecurefunc("UnitFrameManaBar_UpdateType", function(manaBar)
-    local overlay = totOverlays[manaBar]
-    if overlay then
+    if manaBar == tBar then
+        local r, g, b
         local info = PowerBarColor[manaBar.powerToken]
         if info then
-            SetTexColor(overlay, info.r, info.g, info.b)
+            r, g, b = info.r, info.g, info.b
         else
             local powerType, _, altR, altG, altB = UnitPowerType(manaBar.unit)
             if altR then
-                SetTexColor(overlay, altR, altG, altB)
+                r, g, b = altR, altG, altB
             else
                 info = PowerBarColor[powerType] or fallbackMana
-                SetTexColor(overlay, info.r, info.g, info.b)
+                r, g, b = info.r, info.g, info.b
             end
+        end
+        if r ~= tR or g ~= tG or b ~= tB then
+            tR, tG, tB = r, g, b
+            SetTexColor(tOverlay, r, g, b)
+        end
+        return
+    end
+
+    if manaBar == fBar then
+        local r, g, b
+        local info = PowerBarColor[manaBar.powerToken]
+        if info then
+            r, g, b = info.r, info.g, info.b
+        else
+            local powerType, _, altR, altG, altB = UnitPowerType(manaBar.unit)
+            if altR then
+                r, g, b = altR, altG, altB
+            else
+                info = PowerBarColor[powerType] or fallbackMana
+                r, g, b = info.r, info.g, info.b
+            end
+        end
+        if r ~= fR or g ~= fG or b ~= fB then
+            fR, fG, fB = r, g, b
+            SetTexColor(fOverlay, r, g, b)
         end
         return
     end

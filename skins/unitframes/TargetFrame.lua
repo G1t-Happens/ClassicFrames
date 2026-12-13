@@ -483,3 +483,27 @@ do
         mb:SetScript("OnValueChanged", nil)
     end
 end
+
+do
+    local frames = { TargetFrame, FocusFrame }
+    for i = 1, 5 do
+        frames[#frames + 1] = _G["Boss" .. i .. "TargetFrame"]
+    end
+    for i = 1, #frames do
+        local f = frames[i]
+        f:UnregisterEvent("UNIT_HEALTH")
+        f:RegisterUnitEvent("UNIT_HEALTH", f.unit)
+    end
+end
+
+do
+    local frames = { PlayerFrame, PetFrame, TargetFrame, FocusFrame }
+    for i = 1, 5 do
+        frames[#frames + 1] = _G["Boss" .. i .. "TargetFrame"]
+    end
+    for i = 1, #frames do
+        local f = frames[i]
+        f:UnregisterEvent("UNIT_THREAT_SITUATION_UPDATE")
+        f:RegisterUnitEvent("UNIT_THREAT_SITUATION_UPDATE", f.threatIndicator.feedbackUnit)
+    end
+end
