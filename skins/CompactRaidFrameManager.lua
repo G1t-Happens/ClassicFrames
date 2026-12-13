@@ -26,7 +26,16 @@ if PartyFrame then
 
     hooksecurefunc(PartyFrame, "UpdatePartyFrames", function(self)
         local raidStyle = self:GetSettingValueBool(Enum.EditModeUnitFrameSetting.UseRaidStylePartyFrames)
-        if not raidStyle and not muted then return end
+        if not raidStyle and not muted then
+            for frame in self.PartyMemberFramePool:EnumerateActive() do
+                local pet = frame.PetFrame
+                frame:UnregisterEvent("UNIT_THREAT_SITUATION_UPDATE")
+                frame:RegisterUnitEvent("UNIT_THREAT_SITUATION_UPDATE", frame.threatIndicator.feedbackUnit)
+                pet:UnregisterEvent("UNIT_THREAT_SITUATION_UPDATE")
+                pet:RegisterUnitEvent("UNIT_THREAT_SITUATION_UPDATE", pet.threatIndicator.feedbackUnit)
+            end
+            return
+        end
         muted = raidStyle
 
         for frame in self.PartyMemberFramePool:EnumerateActive() do
@@ -37,12 +46,19 @@ if PartyFrame then
                 frame:UnregisterEvent("UNIT_AURA")
                 frame:UnregisterEvent("UNIT_HEAL_PREDICTION")
                 frame:UnregisterEvent("UNIT_ABSORB_AMOUNT_CHANGED")
+                frame:UnregisterEvent("UNIT_THREAT_SITUATION_UPDATE")
+                frame.PetFrame:UnregisterEvent("UNIT_THREAT_SITUATION_UPDATE")
             else
                 mana:RegisterUnitEvent("UNIT_POWER_UPDATE", mana.unit)
                 frame:RegisterEvent("UNIT_FLAGS")
                 frame:RegisterUnitEvent("UNIT_AURA", frame.unitToken, frame.petUnitToken)
                 frame:RegisterUnitEvent("UNIT_HEAL_PREDICTION", frame.unit)
                 frame:RegisterUnitEvent("UNIT_ABSORB_AMOUNT_CHANGED", frame.unit)
+                local pet = frame.PetFrame
+                frame:UnregisterEvent("UNIT_THREAT_SITUATION_UPDATE")
+                frame:RegisterUnitEvent("UNIT_THREAT_SITUATION_UPDATE", frame.threatIndicator.feedbackUnit)
+                pet:UnregisterEvent("UNIT_THREAT_SITUATION_UPDATE")
+                pet:RegisterUnitEvent("UNIT_THREAT_SITUATION_UPDATE", pet.threatIndicator.feedbackUnit)
             end
         end
     end)
