@@ -33,55 +33,6 @@ local FONT_FRIZ     = "Fonts\\FRIZQT__.TTF"
 local inArena     = false  -- refreshed once per zone, never per target change
 local labelResets = {}
 
--- Helpers
-
---- Fused color appliers
-local function SetBarColorByUnit(bar, unit)
-    if UnitIsPlayer(unit) then
-        if UnitIsConnected(unit) then
-            local class = UnitClassBase(unit)
-            local color = class and GetClassColor(class)
-            if color then
-                SetStatusBarColor(bar, color.r, color.g, color.b)
-            end
-        else
-            SetStatusBarColor(bar, .5, .5, .5)
-        end
-    elseif UnitIsTapDenied(unit) then
-        if not UnitPlayerControlled(unit) then
-            SetStatusBarColor(bar, .5, .5, .5)
-        end
-    else
-        local color = FACTION_BAR_COLORS[UnitReaction(unit, "player")]
-        if color then
-            SetStatusBarColor(bar, color.r, color.g, color.b)
-        end
-    end
-end
-
-local function SetVertexColorByUnit(tex, unit)
-    if UnitIsPlayer(unit) then
-        if UnitIsConnected(unit) then
-            local class = UnitClassBase(unit)
-            local color = class and GetClassColor(class)
-            if color then
-                SetVertexColor(tex, color.r, color.g, color.b)
-            end
-        else
-            SetVertexColor(tex, .5, .5, .5)
-        end
-    elseif UnitIsTapDenied(unit) then
-        if not UnitPlayerControlled(unit) then
-            SetVertexColor(tex, .5, .5, .5)
-        end
-    else
-        local color = FACTION_BAR_COLORS[UnitReaction(unit, "player")]
-        if color then
-            SetVertexColor(tex, color.r, color.g, color.b)
-        end
-    end
-end
-
 -- SkinFrame (called once per frame: TargetFrame, FocusFrame)
 local function SkinFrame(frame)
     local unit        = frame.unit
@@ -286,8 +237,32 @@ local function SkinFrame(frame)
     end)
 
     -- Hook: CheckFaction
+    local nC
     hooksecurefunc(frame, "CheckFaction", function()
-        SetVertexColorByUnit(nameBg, unit)
+        if UnitIsPlayer(unit) then
+            if UnitIsConnected(unit) then
+                local class = UnitClassBase(unit)
+                local color = class and GetClassColor(class)
+                if color then
+                    nC = nil
+                    SetVertexColor(nameBg, color.r, color.g, color.b)
+                end
+            elseif nC ~= true then
+                nC = true
+                SetVertexColor(nameBg, .5, .5, .5)
+            end
+        elseif UnitIsTapDenied(unit) then
+            if nC ~= true and not UnitPlayerControlled(unit) then
+                nC = true
+                SetVertexColor(nameBg, .5, .5, .5)
+            end
+        else
+            local color = FACTION_BAR_COLORS[UnitReaction(unit, "player")]
+            if color and color ~= nC then
+                nC = color
+                SetVertexColor(nameBg, color.r, color.g, color.b)
+            end
+        end
     end)
 
     -- Target-of-Target
@@ -415,15 +390,99 @@ do
         local tHB, fHB = tTot.HealthBar, fTot.HealthBar
         local tVis, fVis = tTot:IsVisible(), fTot:IsVisible()
 
+        local function tPaint()
+            if UnitIsPlayer("targettarget") then
+                if UnitIsConnected("targettarget") then
+                    local class = UnitClassBase("targettarget")
+                    local color = class and GetClassColor(class)
+                    if color then
+                        SetStatusBarColor(tHB, color.r, color.g, color.b)
+                    end
+                else
+                    SetStatusBarColor(tHB, .5, .5, .5)
+                end
+            elseif UnitIsTapDenied("targettarget") then
+                if not UnitPlayerControlled("targettarget") then
+                    SetStatusBarColor(tHB, .5, .5, .5)
+                end
+            else
+                local color = FACTION_BAR_COLORS[UnitReaction("targettarget", "player")]
+                if color then
+                    SetStatusBarColor(tHB, color.r, color.g, color.b)
+                end
+            end
+        end
+
+        local function fPaint()
+            if UnitIsPlayer("focustarget") then
+                if UnitIsConnected("focustarget") then
+                    local class = UnitClassBase("focustarget")
+                    local color = class and GetClassColor(class)
+                    if color then
+                        SetStatusBarColor(fHB, color.r, color.g, color.b)
+                    end
+                else
+                    SetStatusBarColor(fHB, .5, .5, .5)
+                end
+            elseif UnitIsTapDenied("focustarget") then
+                if not UnitPlayerControlled("focustarget") then
+                    SetStatusBarColor(fHB, .5, .5, .5)
+                end
+            else
+                local color = FACTION_BAR_COLORS[UnitReaction("focustarget", "player")]
+                if color then
+                    SetStatusBarColor(fHB, color.r, color.g, color.b)
+                end
+            end
+        end
+
         tTot:HookScript("OnShow", function()
             tVis = true
-            SetBarColorByUnit(tHB, "targettarget")
+            if UnitIsPlayer("targettarget") then
+                if UnitIsConnected("targettarget") then
+                    local class = UnitClassBase("targettarget")
+                    local color = class and GetClassColor(class)
+                    if color then
+                        SetStatusBarColor(tHB, color.r, color.g, color.b)
+                    end
+                else
+                    SetStatusBarColor(tHB, .5, .5, .5)
+                end
+            elseif UnitIsTapDenied("targettarget") then
+                if not UnitPlayerControlled("targettarget") then
+                    SetStatusBarColor(tHB, .5, .5, .5)
+                end
+            else
+                local color = FACTION_BAR_COLORS[UnitReaction("targettarget", "player")]
+                if color then
+                    SetStatusBarColor(tHB, color.r, color.g, color.b)
+                end
+            end
         end)
         tTot:HookScript("OnHide", function() tVis = false end)
 
         fTot:HookScript("OnShow", function()
             fVis = true
-            SetBarColorByUnit(fHB, "focustarget")
+            if UnitIsPlayer("focustarget") then
+                if UnitIsConnected("focustarget") then
+                    local class = UnitClassBase("focustarget")
+                    local color = class and GetClassColor(class)
+                    if color then
+                        SetStatusBarColor(fHB, color.r, color.g, color.b)
+                    end
+                else
+                    SetStatusBarColor(fHB, .5, .5, .5)
+                end
+            elseif UnitIsTapDenied("focustarget") then
+                if not UnitPlayerControlled("focustarget") then
+                    SetStatusBarColor(fHB, .5, .5, .5)
+                end
+            else
+                local color = FACTION_BAR_COLORS[UnitReaction("focustarget", "player")]
+                if color then
+                    SetStatusBarColor(fHB, color.r, color.g, color.b)
+                end
+            end
         end)
         fTot:HookScript("OnHide", function() fVis = false end)
 
@@ -431,14 +490,14 @@ do
         tWatcher:RegisterEvent("PLAYER_TARGET_CHANGED")
         tWatcher:RegisterUnitEvent("UNIT_TARGET", "target")
         tWatcher:SetScript("OnEvent", function()
-            if tVis then SetBarColorByUnit(tHB, "targettarget") end
+            if tVis then tPaint() end
         end)
 
         local fWatcher = CreateFrame("Frame")
         fWatcher:RegisterEvent("PLAYER_FOCUS_CHANGED")
         fWatcher:RegisterUnitEvent("UNIT_TARGET", "focus")
         fWatcher:SetScript("OnEvent", function()
-            if fVis then SetBarColorByUnit(fHB, "focustarget") end
+            if fVis then fPaint() end
         end)
     end
 end

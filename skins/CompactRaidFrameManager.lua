@@ -25,7 +25,6 @@ if PartyFrame then
     local muted
     local applied
     local f1, f2, f3, f4, u1, u2, u3, u4
-    local GetSettingValue = PartyFrame.GetSettingValue
     local setting = Enum.EditModeUnitFrameSetting.UseRaidStylePartyFrames
 
     hooksecurefunc(PartyFrame, "InitializePartyMemberFrames", function()
@@ -33,7 +32,12 @@ if PartyFrame then
     end)
 
     hooksecurefunc(PartyFrame, "UpdatePartyFrames", function(self)
-        local raidStyle = GetSettingValue(self, setting) == 1
+        local raidStyle
+        do
+            local s = self.settingMap
+            s = s and s[setting]
+            raidStyle = (s and (s.displayValue or s.value)) == 1
+        end
         if raidStyle == applied then
             if f4 then
                 local unit = f1.unit
