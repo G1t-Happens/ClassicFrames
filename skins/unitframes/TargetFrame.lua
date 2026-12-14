@@ -208,10 +208,11 @@ local function SkinFrame(frame)
     local setHbColor       = hb.SetStatusBarColor
     local setMaskPoint     = mask.SetPoint
 
+    setHbColor(hb, 0, 1, 0)
+
     -- Hook: CheckClassification
     hooksecurefunc(frame, "CheckClassification", function()
         setHbTexture(hb, STATUSBAR_FILEID)
-        setHbColor(hb, 0, 1, 0)
         setMaskPoint(mask, "TOPLEFT", hb, "TOPLEFT", 0, -5)
 
         if inArena then
